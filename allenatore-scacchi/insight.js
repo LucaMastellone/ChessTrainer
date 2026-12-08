@@ -1,5 +1,15 @@
 import {Chess} from './vendor/chess.js';
 const nomi={p:'pedone',n:'cavallo',b:'alfiere',r:'torre',q:'donna',k:'re'};
+// Fatti osservabili: non confondere pezzi attaccati con materiale perso.
+export function contestoPosizione(m,before,after){
+ const prior=new Chess(before),board=new Chess(after),enemy=m.color==='w'?'b':'w',values={p:1,n:3,b:3,r:5,q:9,k:0},info=[];
+ const catture=board.moves({verbose:true}).filter(x=>x.captured).sort((a,b)=>values[b.captured]-values[a.captured]);
+ const bersagli=new Set();
+ for(const x of catture){if(bersagli.has(x.to))continue;bersagli.add(x.to);const difeso=board.isAttacked(x.to,m.color);const casaCattura=x.flags.includes('e')?x.to[0]+x.from[1]:x.to;info.push({priority:values[x.captured]+(!difeso?5:0),text:`Il bot può giocare ${x.san} e catturare il tuo ${nomi[x.captured]} in ${casaCattura}; ${difeso?'la casa di arrivo è difesa, senza garanzia che lo scambio sia favorevole':'la casa di arrivo non risulta difesa'}.`});}
+ for(const row of board.board())for(const p of row){if(!p||p.color!==enemy||p.type==='k')continue;const now=board.attackers(p.square,m.color).includes(m.to),old=prior.attackers(p.square,m.color).includes(m.from);if(now&&!old)info.push({priority:values[p.type]+1,text:`Il ${nomi[m.piece]} in ${m.to} attacca il ${nomi[p.type]} avversario in ${p.square}; questo attacco non garantisce di vincere il pezzo.`});}
+ info.sort((a,b)=>b.priority-a.priority);
+ return info.slice(0,2).map(x=>x.text);
+}
 export function preparaSpiegazione(m,before,after,loss,pv){
  const prior=new Chess(before),board=new Chess(after),enemy=m.color==='w'?'b':'w', played=nomi[m.piece], items=[];
  const base=`Hai mosso ${played} da ${m.from} a ${m.to} (${m.san}).`;

@@ -1,0 +1,8 @@
+import {Chess} from '../vendor/chess.js';
+const ids=['status','evaluation','suggestion','hint','start','file','review','pgn','results','reviewStatus','aiEnabled','aiStatus','aiComment','reviewView','reviewBoard','boardCaption','positionDetail','showAlternative','returnGame','firstMove','prevMove','nextMove','flipBoard','openManual','openManualPage','manualContainer','manualFrame'];
+const n=Object.fromEntries(ids.map(id=>[id,{textContent:'',disabled:false,checked:false,append(){}}]));
+globalThis.document={getElementById:id=>n[id]};globalThis.window={};let starts=0;
+globalThis.Worker=class{constructor(){this.id=++starts}terminate(){}postMessage(m){if(m==='uci')setTimeout(()=>this.onmessage({data:'uciok'}),0);if(m.startsWith('go ')){if(this.id===1)setTimeout(()=>this.onerror({}),5);else setTimeout(()=>{this.onmessage({data:'info depth 12 score cp 10 pv e2e4'});this.onmessage({data:'bestmove e2e4'});},5)}}};
+const c=new Chess();let state={placement:c.fen().split(' ')[0],color:'w'};globalThis.chrome={runtime:{id:'test'},tabs:{query:async()=>[{id:1,url:'https://www.chess.com/play/computer'}],sendMessage:async()=>state}};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));await import('../panel.js');await wait(700);c.move('e4');state={placement:c.fen().split(' ')[0],color:'w'};await wait(900);if(starts<2||!n.evaluation.textContent.includes('Errore del motore'))throw Error('mancato riavvio: '+n.evaluation.textContent);c.move('e5');c.move('Nf3');state={placement:c.fen().split(' ')[0],color:'w'};await wait(1200);if(!n.evaluation.textContent.includes('Nf3')||n.evaluation.textContent.includes('valutando'))throw Error('analisi non ripresa: '+n.evaluation.textContent);console.log('Riavvio dopo errore Stockfish e ripresa analisi: OK');process.exit(0);
+

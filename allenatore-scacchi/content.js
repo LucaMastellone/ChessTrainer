@@ -1,6 +1,6 @@
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
  if(msg.type !== 'board') return;
- if(location.pathname !== '/play/computer' && location.pathname !== '/play/computer/') return reply({error:'Modalità non riconosciuta.'});
+ if(!/^\/play\/computer(?:\/|$)/.test(location.pathname)) return reply({error:'Modalità non riconosciuta.'});
  const boards = [...document.querySelectorAll('wc-chess-board, chess-board')].filter(b => b.querySelector('.piece'));
  if(boards.length !== 1) return reply({error:'Scacchiera non riconosciuta con certezza.'});
  const board=boards[0], pieces=[...board.querySelectorAll('.piece')], cells={};
